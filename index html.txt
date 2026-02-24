@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hartenjagen Scorebord</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --success: #28a745;
+            --danger: #dc3545;
+            --dark: #343a40;
+            --light: #f8f9fa;
+        }
+        body { 
+            font-family: -apple-system, system-ui, sans-serif; 
+            background: #ced4da; 
+            padding: 10px; margin: 0;
+            display: flex; flex-direction: column; align-items: center; 
+        }
+        .card { 
+            background: white; padding: 15px; border-radius: 15px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); 
+            width: 100%; max-width: 450px; box-sizing: border-box;
+        }
+        h2 { text-align: center; color: var(--dark); margin-bottom: 20px; }
+        
+        #setup { text-align: center; padding: 20px 0; }
+        .btn-group { display: flex; justify-content: center; gap: 15px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #dee2e6; padding: 8px 2px; text-align: center; }
+        
+        input[type="number"] { 
+            width: 85%; padding: 10px 0; border: 1px solid #ccc; 
+            border-radius: 6px; text-align: center; font-size: 18px; 
+        }
+        input[type="text"] { 
+            width: 90%; border: none; border-bottom: 2px solid var(--primary); 
+            text-align: center; font-weight: bold; font-size: 14px; text-transform: uppercase;
+        }
+
+        .status-cell { width: 35px; font-weight: bold; color: white; transition: 0.3s; }
+        .valid { background-color: var(--success) !important; }
+        .invalid { background-color: var(--danger) !important; }
+        
+        .winner { background-color: #d4edda !important; color: var(--success) !important; font-weight: bold; }
+        .total-row { background-color: var(--dark); color: white; font-weight: bold; }
+        
+        button { 
+            padding: 15px 25px; cursor: pointer; background: var(--primary); 
+            color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold;
+        }
+        .btn-reset { background: #6c757d; margin-top: 25px; width: 100%; padding: 12px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Hartenjagen</h2>
+    
+    <div id="setup">
+        <p>Aantal spelers:</p>
+        <div class="btn-group">
+            <button onclick="initGame(3)">3</button>
+            <button onclick="initGame(4)">4</button>
+            <button onclick="initGame(5)">5</button>
+        </div>
+    </div>
+
+    <div id="game" style="display:none;">
+        <table id="scoreTable">
+            <thead>
+                <tr id="headerRow">
+                    <th style="width: 40px; background: #eee;">R</th>
+                </tr>
+            </thead>
+            <tbody id="scoreBody"></tbody>
+            <tfoot>
+                <tr class="total-row" id="totalRow">
+                    <td style="background: #222;">Σ</td>
+                </tr>
+            </tfoot>
+        </table>
+        <button class="btn-reset" onclick="if(confirm('Helemaal opnieuw beginnen?')) location.reload()">Reset Spel</button>
+    </div>
+</div>
+
+<script>
+    let numPlayers = 0;
+
+    function initGame(players) {
+        numPlayers = players;
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+
+        const header = document.getElementById('headerRow');
+        for (let i = 1; i <= players; i++) {
+            header.innerHTML += `<th><input type="text" value="Speler ${i}" onclick="this.select()"></th>`;
+        }
+
+        const body = document.getElementById('scoreBody');
+        for (let r = 1; r <= 8; r++) {
+            let row = `<tr id="row-${r}">
+                <td id="status-${r}" class="status-cell invalid">${r}</td>`;
+            for (let p = 1; p <= players; p++) {
+                row += `<td><input type="number" class="p${p}-score" oninput="validateRow(${r})" value="0" min="0" onclick="this.select()"></td>`;
+            }
+            row += `</tr>`;
+            body.innerHTML += row;
+        }
+
+        const totalRow = document.getElementById('totalRow');
+        for (let i = 1; i <= players; i++) {
+            totalRow.innerHTML += `<td id="total-p${i}">0</td>`;
+        }
+    }
+
+    function validateRow(rowId) {
+        const inputs = document.querySelectorAll(`#row-${rowId} input[type="number"]`);
+        let sum = 0;
+        inputs.forEach(input => sum += Number(input.value));
+
+        const statusCell = document.getElementById(`status-${rowId}`);
+        statusCell.className = (sum === 65) ? "status-cell valid" : "status-cell invalid";
+        
+        calculateTotals();
+    }
+
+    function calculateTotals() {
+        let totals = [];
+        for (let p = 1; p <= numPlayers; p++) {
+            let pSum = 0;
+            document.querySelectorAll(`.p${p}-score`).forEach(input => pSum += Number(input.value));
+            document.getElementById(`total-p${p}`).innerText = pSum;
+            totals.push(pSum);
+        }
+
+        const minScore = Math.min(...totals);
+        const allZero = totals.every(t => t === 0);
+
+        for (let p = 1; p <= numPlayers; p++) {
+            const cell = document.getElementById(`total-p${p}`);
+            cell.classList.remove("winner");
+            if (!allZero && totals[p-1] === minScore) {
+                cell.classList.add("winner");
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
